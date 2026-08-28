@@ -1,0 +1,336 @@
+<!-- ==========================================================================
+  Lugoff Bible Fellowship — Podcast Player Widget
+  Drop this whole block anywhere in your page HTML (e.g. inside a <div>).
+  It reads your RSS feed live, so new episodes appear automatically —
+  nothing to update by hand.
+========================================================================== -->
+<div id="lbf-player" class="lbf-player">
+  <div class="lbf-player__art" id="lbf-art" aria-hidden="true">
+    <svg viewBox="0 0 100 100" class="lbf-player__mark">
+      <circle cx="50" cy="50" r="46" class="lbf-ring"/>
+      <path d="M50 20 L50 50 L70 62" class="lbf-hand"/>
+    </svg>
+  </div>
+
+  <div class="lbf-player__body">
+    <div class="lbf-player__eyebrow" id="lbf-eyebrow">Loading latest message…</div>
+    <h3 class="lbf-player__title" id="lbf-title">&nbsp;</h3>
+    <div class="lbf-player__meta" id="lbf-meta">&nbsp;</div>
+
+    <audio id="lbf-audio" class="lbf-player__audio" controls preload="none"></audio>
+
+    <div class="lbf-player__browse">
+      <label class="lbf-field">
+        <span>Season</span>
+        <select id="lbf-season"></select>
+      </label>
+      <label class="lbf-field">
+        <span>Episode</span>
+        <select id="lbf-episode"></select>
+      </label>
+    </div>
+
+    <p class="lbf-player__error" id="lbf-error" hidden>
+      Couldn't load episodes right now. <a id="lbf-feed-link" href="#" target="_blank" rel="noopener">Open the feed directly</a>.
+    </p>
+  </div>
+</div>
+
+<style>
+  #lbf-player.lbf-player {
+    --lbf-ink: #24302b;
+    --lbf-paper: #faf7f1;
+    --lbf-line: #dcd4c4;
+    --lbf-accent: #6b7d5f;
+    --lbf-accent-deep: #4a5a41;
+    --lbf-muted: #7a7364;
+    --lbf-radius: 14px;
+    --lbf-font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    --lbf-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+
+    box-sizing: border-box;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    max-width: 640px;
+    padding: 22px;
+    background: var(--lbf-paper);
+    border: 1px solid var(--lbf-line);
+    border-radius: var(--lbf-radius);
+    font-family: var(--lbf-font-body);
+    color: var(--lbf-ink);
+  }
+  #lbf-player *, #lbf-player *::before, #lbf-player *::after { box-sizing: border-box; }
+
+  .lbf-player__art {
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--lbf-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lbf-player__mark { width: 30px; height: 30px; }
+  .lbf-ring { fill: none; stroke: var(--lbf-paper); stroke-width: 5; opacity: .55; }
+  .lbf-hand { fill: none; stroke: var(--lbf-paper); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .lbf-player__body { flex: 1 1 auto; min-width: 0; }
+
+  .lbf-player__eyebrow {
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--lbf-accent-deep);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .lbf-player__title {
+    font-family: var(--lbf-font-display);
+    font-size: 21px;
+    line-height: 1.25;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+
+  .lbf-player__meta {
+    font-size: 13px;
+    color: var(--lbf-muted);
+    margin-bottom: 14px;
+  }
+
+  .lbf-player__audio {
+    width: 100%;
+    height: 38px;
+    margin-bottom: 16px;
+    accent-color: var(--lbf-accent-deep);
+  }
+
+  .lbf-player__browse {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--lbf-line);
+    padding-top: 14px;
+  }
+
+  .lbf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--lbf-muted);
+    flex: 1 1 140px;
+  }
+
+  .lbf-field select {
+    font-family: var(--lbf-font-body);
+    font-size: 14px;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--lbf-ink);
+    background: #fff;
+    border: 1px solid var(--lbf-line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .lbf-field select:focus-visible,
+  .lbf-player__audio:focus-visible {
+    outline: 2px solid var(--lbf-accent-deep);
+    outline-offset: 2px;
+  }
+
+  .lbf-player__error {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: #9a4b3a;
+  }
+  .lbf-player__error a { color: inherit; }
+
+  @media (max-width: 420px) {
+    #lbf-player.lbf-player { flex-direction: column; }
+    .lbf-player__art { display: none; }
+  }
+</style>
+
+<script>
+(function () {
+  // ---- Configure -----------------------------------------------------
+  var FEED_URL = 'https://media.rss.com/lugoff-bible-fellowship/feed.xml';
+
+  // Public read-only CORS relays, tried in order. Feed hosts often don't
+  // send CORS headers, so a direct browser fetch can fail; these proxy
+  // the request. If you have your own server, replace this with a fetch
+  // to a small endpoint of yours that just proxies the feed — that's the
+  // most reliable long-term option.
+  var PROXIES = [
+    function (url) { return url; }, // try direct first
+    function (url) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url); },
+    function (url) { return 'https://corsproxy.io/?' + encodeURIComponent(url); }
+  ];
+
+  var els = {
+    eyebrow: document.getElementById('lbf-eyebrow'),
+    title: document.getElementById('lbf-title'),
+    meta: document.getElementById('lbf-meta'),
+    audio: document.getElementById('lbf-audio'),
+    season: document.getElementById('lbf-season'),
+    episode: document.getElementById('lbf-episode'),
+    error: document.getElementById('lbf-error'),
+    feedLink: document.getElementById('lbf-feed-link')
+  };
+  els.feedLink.href = FEED_URL;
+
+  var episodesBySeason = {}; // { seasonLabel: [ {title, url, pubDate, episodeNum, description}, ... ] }
+  var seasonOrder = [];
+
+  function text(node, selector) {
+    var el = node.querySelector(selector);
+    return el ? el.textContent.trim() : '';
+  }
+
+  function fetchFeed() {
+    var attempt = 0;
+    function tryNext() {
+      if (attempt >= PROXIES.length) {
+        showError();
+        return;
+      }
+      var url = PROXIES[attempt](FEED_URL);
+      attempt++;
+      fetch(url)
+        .then(function (res) {
+          if (!res.ok) throw new Error('bad status');
+          return res.text();
+        })
+        .then(parseFeed)
+        .catch(tryNext);
+    }
+    tryNext();
+  }
+
+  function showError() {
+    els.eyebrow.textContent = 'Unavailable';
+    els.title.textContent = 'Episodes unavailable right now';
+    els.meta.textContent = '';
+    els.error.hidden = false;
+  }
+
+  function parseFeed(xmlText) {
+    var doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+    if (doc.querySelector('parsererror')) { showError(); return; }
+
+    var items = Array.prototype.slice.call(doc.querySelectorAll('item'));
+    if (!items.length) { showError(); return; }
+
+    var all = items.map(function (item) {
+      var enclosure = item.querySelector('enclosure');
+      var seasonEl = item.getElementsByTagNameNS('*', 'season')[0];
+      var episodeEl = item.getElementsByTagNameNS('*', 'episode')[0];
+      var pubDateRaw = text(item, 'pubDate');
+      return {
+        title: text(item, 'title'),
+        url: enclosure ? enclosure.getAttribute('url') : '',
+        pubDate: pubDateRaw,
+        pubDateMs: pubDateRaw ? Date.parse(pubDateRaw) : 0,
+        season: seasonEl ? seasonEl.textContent.trim() : 'Unsorted',
+        episodeNum: episodeEl ? parseInt(episodeEl.textContent.trim(), 10) : null,
+        description: text(item, 'description')
+      };
+    }).filter(function (ep) { return ep.url; });
+
+    if (!all.length) { showError(); return; }
+
+    // Group by season
+    all.forEach(function (ep) {
+      if (!episodesBySeason[ep.season]) {
+        episodesBySeason[ep.season] = [];
+        seasonOrder.push(ep.season);
+      }
+      episodesBySeason[ep.season].push(ep);
+    });
+
+    // Sort episodes within each season by episode number ascending
+    seasonOrder.forEach(function (s) {
+      episodesBySeason[s].sort(function (a, b) {
+        return (a.episodeNum || 0) - (b.episodeNum || 0);
+      });
+    });
+
+    // Sort seasons: numeric-looking labels descending (newest season first)
+    seasonOrder.sort(function (a, b) {
+      var na = parseFloat(a), nb = parseFloat(b);
+      if (!isNaN(na) && !isNaN(nb)) return nb - na;
+      return a < b ? 1 : -1;
+    });
+
+    // True latest episode = max pubDate across the whole feed
+    var latest = all.reduce(function (best, ep) {
+      return ep.pubDateMs > best.pubDateMs ? ep : best;
+    }, all[0]);
+
+    buildSeasonDropdown();
+    els.season.value = latest.season;
+    buildEpisodeDropdown(latest.season);
+    els.episode.value = String(latest.episodeNum);
+    loadEpisode(latest, true);
+
+    els.season.addEventListener('change', function () {
+      buildEpisodeDropdown(els.season.value);
+      var eps = episodesBySeason[els.season.value];
+      if (eps && eps.length) {
+        els.episode.value = String(eps[eps.length - 1].episodeNum);
+        loadEpisode(eps[eps.length - 1], false);
+      }
+    });
+
+    els.episode.addEventListener('change', function () {
+      var eps = episodesBySeason[els.season.value] || [];
+      var chosen = eps.filter(function (e) { return String(e.episodeNum) === els.episode.value; })[0];
+      if (chosen) loadEpisode(chosen, false);
+    });
+  }
+
+  function buildSeasonDropdown() {
+    els.season.innerHTML = '';
+    seasonOrder.forEach(function (s) {
+      var opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = 'Season ' + s;
+      els.season.appendChild(opt);
+    });
+  }
+
+  function buildEpisodeDropdown(season) {
+    els.episode.innerHTML = '';
+    var eps = episodesBySeason[season] || [];
+    eps.forEach(function (ep) {
+      var opt = document.createElement('option');
+      opt.value = String(ep.episodeNum);
+      opt.textContent = (ep.episodeNum != null ? 'Ep ' + ep.episodeNum + ' — ' : '') + ep.title;
+      els.episode.appendChild(opt);
+    });
+  }
+
+  function formatDate(ms) {
+    if (!ms) return '';
+    var d = new Date(ms);
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function loadEpisode(ep, isLatest) {
+    els.eyebrow.textContent = isLatest ? 'Latest episode' : 'Season ' + ep.season;
+    els.title.textContent = ep.title;
+    els.meta.textContent = formatDate(ep.pubDateMs);
+    els.audio.src = ep.url;
+    els.error.hidden = true;
+  }
+
+  fetchFeed();
+})();
+</script>
