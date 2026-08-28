@@ -37,6 +37,7 @@
 </div>
 
 <style>
+  html, body { margin: 0; padding: 0; }
   #lbf-player.lbf-player {
     --lbf-ink: #24302b;
     --lbf-paper: #faf7f1;
@@ -93,6 +94,10 @@
     line-height: 1.25;
     font-weight: 600;
     margin: 0 0 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .lbf-player__meta {
