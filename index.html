@@ -331,6 +331,23 @@
     els.error.hidden = true;
   }
 
+  // ---- Auto-resize when embedded in an <iframe> --------------------
+  // Reports this page's real height to the parent window any time it
+  // changes (content load, dropdown selection, window resize), so the
+  // iframe on the church site can match it exactly instead of guessing
+  // a fixed pixel height and clipping the player.
+  function reportHeight() {
+    var h = document.getElementById('lbf-player').offsetHeight;
+    window.parent.postMessage({ type: 'lbf-player-resize', height: h }, '*');
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(reportHeight).observe(document.getElementById('lbf-player'));
+  } else {
+    window.addEventListener('resize', reportHeight);
+    setInterval(reportHeight, 1000);
+  }
+  window.addEventListener('load', reportHeight);
+
   fetchFeed();
 })();
 </script>
